@@ -83,7 +83,9 @@ Never put MongoDB credentials in frontend environment variables or commit `.env`
 
 Render provides HTTPS at the public service URL and sets `PORT` automatically.
 The server binds to `0.0.0.0` in production by default; do not configure local
-HTTPS certificate paths on Render.
+HTTPS certificate paths on Render. Production sessions use `Secure` and
+`SameSite=None` cookies so the separate web frontend can authenticate across
+origins; keep `CORS_ORIGIN` restricted to your real frontend domain.
 
 ## Authentication API
 
