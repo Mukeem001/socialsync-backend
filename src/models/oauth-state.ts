@@ -2,12 +2,14 @@ import { model, models, Schema, type Model, type Types } from "mongoose";
 import type { SocialPlatform } from "./social-account.js";
 
 export type OAuthPlatform = Exclude<SocialPlatform, "LinkedIn">;
+export type OAuthClient = "web" | "mobile";
 
 interface OAuthStateRecord {
   stateHash: string;
   userId: Types.ObjectId;
   clientProfileId: Types.ObjectId | null;
   platform: OAuthPlatform;
+  client: OAuthClient;
   expiresAt: Date;
 }
 
@@ -27,6 +29,12 @@ const oauthStateSchema = new Schema<OAuthStateRecord>(
     platform: {
       type: String,
       enum: ["Instagram", "Facebook", "Threads"],
+      required: true,
+    },
+    client: {
+      type: String,
+      enum: ["web", "mobile"],
+      default: "web",
       required: true,
     },
     expiresAt: { type: Date, required: true },

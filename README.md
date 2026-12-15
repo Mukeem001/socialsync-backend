@@ -193,7 +193,10 @@ and the Instagram authorization has `instagram_content_publish` and
 After Facebook authorization, choose one or more Pages in the SocialSync
 selection dialog. Page tokens for this short-lived selection are encrypted at
 rest and expire after ten minutes. Existing connected Pages remain connected
-when adding more Pages.
+when adding more Pages. Mobile clients send `client: "mobile"` to
+`POST /api/oauth/start`; completed authorization redirects to the app's
+`socialsync://oauth` callback, where Facebook Page selection is completed
+inside SocialSync.
 
 ## Client profiles
 

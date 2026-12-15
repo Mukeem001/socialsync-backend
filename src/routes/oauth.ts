@@ -5,7 +5,11 @@ import { z } from "zod";
 import { requireAuth } from "../middleware/require-auth.js";
 import { resolveClientProfile } from "../middleware/resolve-client-profile.js";
 import { requireSameOrigin } from "../middleware/require-same-origin.js";
-import { OAuthState, type OAuthPlatform } from "../models/oauth-state.js";
+import {
+  OAuthState,
+  type OAuthClient,
+  type OAuthPlatform,
+} from "../models/oauth-state.js";
 import {
   completeFacebookPageSelection,
   connectFacebookOrInstagram,
@@ -24,6 +28,12 @@ import {
 
 const router = Router();
 const platformSchema = z.enum(["Facebook", "Instagram", "Threads"]);
+const startRequestSchema = z
+  .object({
+    platform: platformSchema,
+    client: z.enum(["web", "mobile"]).default("web"),
+  })
+  .strict();
 const selectionIdSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const selectedPageIdsSchema = z
   .array(z.string().min(1).max(100))
@@ -46,8 +56,10 @@ function redirectToFrontend(
   platform?: OAuthPlatform,
   reason?: OAuthFailureReason,
   selectionId?: string,
+  client: OAuthClient = "web",
 ) {
-  const url = getFrontendUrl();
+  const url =
+    client === "mobile" ? new URL("socialsync://oauth") : getFrontendUrl();
   url.searchParams.set("socialConnect", status);
   if (platform) {
     url.searchParams.set("platform", platform);
@@ -68,17 +80,17 @@ router.post(
   requireSameOrigin,
   async (request, response) => {
   const userId = request.authUser?.id;
-  const parsedPlatform = platformSchema.safeParse(request.body?.platform);
+  const parsedRequest = startRequestSchema.safeParse(request.body);
   if (!userId) {
     response.status(401).json({ error: "Authentication required." });
     return;
   }
-  if (!parsedPlatform.success) {
+  if (!parsedRequest.success) {
     response.status(400).json({ error: "Choose a supported social platform." });
     return;
   }
 
-  const platform = parsedPlatform.data;
+  const { platform, client } = parsedRequest.data;
   const state = randomBytes(32).toString("base64url");
 
   try {
@@ -89,6 +101,7 @@ router.post(
       userId: new Types.ObjectId(userId),
       clientProfileId: request.clientProfileId ?? null,
       platform,
+      client,
       expiresAt: new Date(Date.now() + stateLifetimeMs),
     });
     response.json({ authorizationUrl });
@@ -252,7 +265,14 @@ async function finishCallback(
     (callbackPlatform === "threads" && platform !== "Threads") ||
     (callbackPlatform === "meta" && platform === "Threads")
   ) {
-    redirectToFrontend(response, "failed", platform);
+    redirectToFrontend(
+      response,
+      "failed",
+      platform,
+      undefined,
+      undefined,
+      oauthState.client,
+    );
     return;
   }
 
@@ -262,13 +282,23 @@ async function finishCallback(
       response,
       providerError === "access_denied" ? "cancelled" : "failed",
       platform,
+      undefined,
+      undefined,
+      oauthState.client,
     );
     return;
   }
 
   const code = queryString(request.query.code);
   if (!code || code.length > 4096) {
-    redirectToFrontend(response, "failed", platform);
+    redirectToFrontend(
+      response,
+      "failed",
+      platform,
+      undefined,
+      undefined,
+      oauthState.client,
+    );
     return;
   }
 
@@ -285,7 +315,14 @@ async function finishCallback(
         oauthState.clientProfileId ?? null,
         code,
       );
-      redirectToFrontend(response, "select", platform, undefined, selectionId);
+      redirectToFrontend(
+        response,
+        "select",
+        platform,
+        undefined,
+        selectionId,
+        oauthState.client,
+      );
       return;
     } else {
       await connectFacebookOrInstagram(
@@ -295,7 +332,14 @@ async function finishCallback(
         code,
       );
     }
-    redirectToFrontend(response, "connected", platform);
+    redirectToFrontend(
+      response,
+      "connected",
+      platform,
+      undefined,
+      undefined,
+      oauthState.client,
+    );
   } catch (error) {
     console.error(
       "OAuth callback failed:",
@@ -310,6 +354,8 @@ async function finishCallback(
       "failed",
       platform,
       error instanceof OAuthProviderError ? error.reason : "provider_error",
+      undefined,
+      oauthState.client,
     );
   }
 }
