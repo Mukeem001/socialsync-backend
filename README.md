@@ -77,6 +77,11 @@ Never put MongoDB credentials in frontend environment variables or commit `.env`
    - `SOCIALSYNC_WEB_URL` — the public frontend origin, required only when
      connecting social accounts from the web app; mobile-only deployments do
      not need it
+   - `OLLAMA_BASE_URL` — the HTTPS hostname of the Cloudflare Access-protected
+     Ollama Tunnel
+   - `OLLAMA_MODEL` — the model installed on the Mac, for example `gemma3:4b`
+   - `CLOUDFLARE_ACCESS_CLIENT_ID` and `CLOUDFLARE_ACCESS_CLIENT_SECRET` —
+     the Cloudflare Access service token used only by the backend
 4. Set `META_REDIRECT_URI` to
    `https://socialsync-backend-lza0.onrender.com/api/oauth/meta/callback` and
    `THREADS_REDIRECT_URI` to
@@ -93,6 +98,32 @@ HTTPS certificate paths on Render. Production sessions use `Secure` and
 `SameSite=None` cookies so the separate web frontend can authenticate across
 origins; keep `CORS_ORIGIN` restricted to your real frontend domain.
 
+## Mobile AI captions with local Ollama
+
+The mobile app sends media frames to the authenticated
+`POST /api/ai/analyze-media` endpoint. The Express backend calls Ollama; the
+mobile app never connects to port `11434` or receives the Cloudflare service
+token.
+
+For production, keep Ollama bound to localhost on the Mac and create a
+Cloudflare Tunnel hostname that forwards to `http://127.0.0.1:11434`. Protect
+that hostname with a Cloudflare Access application and a Service Auth policy
+for a service token. Do not expose port `11434` directly to the internet.
+
+Set these variables in Render:
+
+```env
+OLLAMA_BASE_URL=https://ollama.example.com
+OLLAMA_MODEL=gemma3:4b
+CLOUDFLARE_ACCESS_CLIENT_ID=<service-token-client-id>
+CLOUDFLARE_ACCESS_CLIENT_SECRET=<service-token-client-secret>
+```
+
+Keep the Mac, Ollama, and `cloudflared` Tunnel running for captions to remain
+available. In `mobile/.env`, set `EXPO_PUBLIC_BACKEND_URL` to the Render API
+URL. Rebuild the APK after changing that mobile URL; never put the Cloudflare
+service-token credentials in the mobile environment or repository.
+
 ## Authentication API
 
 - `POST /api/auth/register` — create an account and start a session.
@@ -106,6 +137,7 @@ origins; keep `CORS_ORIGIN` restricted to your real frontend domain.
 - `GET /api/social-accounts` — list the current user's connected accounts.
 - `DELETE /api/social-accounts/:accountId` — remove one of the current user's accounts.
 - `POST /api/media/signature` — create a short-lived signed Cloudinary upload request.
+- `POST /api/ai/analyze-media` — generate authenticated AI caption suggestions.
 - `POST /api/oauth/start` — start an authenticated Facebook, Instagram, or Threads connection.
 - `GET /api/posts` — list the current user's posts (supports `page` and `limit`).
 - `POST /api/posts` — create a draft or persist a future scheduled post.

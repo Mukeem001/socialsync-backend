@@ -4,6 +4,7 @@ import express from "express";
 import mongoose from "mongoose";
 import { allowedOrigins } from "./config.js";
 import authRouter from "./routes/auth.js";
+import aiRouter from "./routes/ai.js";
 import clientProfilesRouter from "./routes/client-profiles.js";
 import dashboardRouter from "./routes/dashboard.js";
 import oauthRouter from "./routes/oauth.js";
@@ -21,8 +22,10 @@ app.use(
     credentials: true,
   }),
 );
-app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
+
+app.use("/api/ai", aiRouter);
+app.use(express.json({ limit: "1mb" }));
 
 app.use("/api/auth", authRouter);
 app.use("/api/client-profiles", clientProfilesRouter);
