@@ -74,10 +74,13 @@ Never put MongoDB credentials in frontend environment variables or commit `.env`
    - `META_APP_ID`, `META_APP_SECRET`, `META_REDIRECT_URI`,
      `THREADS_APP_ID`, `THREADS_APP_SECRET`, `THREADS_REDIRECT_URI`,
      `META_TOKEN_ENCRYPTION_KEY`, and `SOCIALSYNC_WEB_URL` for social OAuth
-4. Set the OAuth redirect URLs to use the Render backend URL, for example
-   `https://<service-name>.onrender.com/api/oauth/meta/callback` and
-   `https://<service-name>.onrender.com/api/oauth/threads/callback`. Update
-   the matching redirect URLs in the Meta developer settings.
+4. Set `META_REDIRECT_URI` to
+   `https://socialsync-backend-lza0.onrender.com/api/oauth/meta/callback` and
+   `THREADS_REDIRECT_URI` to
+   `https://socialsync-backend-lza0.onrender.com/api/oauth/threads/callback`.
+   Add the Meta callback URL to the Meta developer settings as well. Production
+   callback URLs must use the public HTTPS service URL; `localhost` only works
+   for local development.
 5. Add Render's outbound IP addresses to the MongoDB Atlas network allowlist.
    Do not use a local `.env` file or commit production secrets.
 

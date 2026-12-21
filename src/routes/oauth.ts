@@ -59,7 +59,7 @@ function redirectToFrontend(
   client: OAuthClient = "web",
 ) {
   const url =
-    client === "mobile" ? new URL("socialsync://oauth") : getFrontendUrl();
+    client === "mobile" ? new URL("socialsync:///oauth") : getFrontendUrl();
   url.searchParams.set("socialConnect", status);
   if (platform) {
     url.searchParams.set("platform", platform);
@@ -80,7 +80,11 @@ router.post(
   requireSameOrigin,
   async (request, response) => {
   const userId = request.authUser?.id;
-  const parsedRequest = startRequestSchema.safeParse(request.body);
+  const isMobileRequest = request.get("x-socialsync-client") === "mobile";
+  const parsedRequest = startRequestSchema.safeParse({
+    ...request.body,
+    ...(isMobileRequest ? { client: "mobile" } : {}),
+  });
   if (!userId) {
     response.status(401).json({ error: "Authentication required." });
     return;

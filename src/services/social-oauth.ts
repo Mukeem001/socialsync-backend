@@ -133,7 +133,22 @@ function validateRedirectUri(value: string, label: string) {
   if (process.env.NODE_ENV === "production" && url.protocol !== "https:") {
     throw new OAuthConfigurationError(`${label} must use HTTPS in production.`);
   }
+  if (process.env.NODE_ENV === "production" && isLocalHostname(url.hostname)) {
+    throw new OAuthConfigurationError(
+      `${label} must use the public backend URL in production; localhost is only for local development.`,
+    );
+  }
   return url.toString();
+}
+
+function isLocalHostname(hostname: string) {
+  const normalized = hostname.toLowerCase().replace(/\.$/, "");
+  return (
+    normalized === "localhost" ||
+    normalized.endsWith(".localhost") ||
+    normalized.startsWith("127.") ||
+    normalized === "[::1]"
+  );
 }
 
 export function getFrontendUrl() {
@@ -154,13 +169,15 @@ export function getFrontendUrl() {
     !["http:", "https:"].includes(frontendUrl.protocol) ||
     (process.env.NODE_ENV === "production" &&
       frontendUrl.protocol !== "https:") ||
+    (process.env.NODE_ENV === "production" &&
+      isLocalHostname(frontendUrl.hostname)) ||
     !allowedOrigins.includes(frontendUrl.origin) ||
     frontendUrl.pathname !== "/" ||
     frontendUrl.search ||
     frontendUrl.hash
   ) {
     throw new OAuthConfigurationError(
-      "SOCIALSYNC_WEB_URL must be a frontend origin allowed by CORS_ORIGIN.",
+      "SOCIALSYNC_WEB_URL must be a public frontend origin allowed by CORS_ORIGIN; localhost is only for local development.",
     );
   }
 
