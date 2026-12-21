@@ -72,8 +72,11 @@ Never put MongoDB credentials in frontend environment variables or commit `.env`
    - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
      `CLOUDINARY_API_SECRET` for media uploads
    - `META_APP_ID`, `META_APP_SECRET`, `META_REDIRECT_URI`,
-     `THREADS_APP_ID`, `THREADS_APP_SECRET`, `THREADS_REDIRECT_URI`,
-     `META_TOKEN_ENCRYPTION_KEY`, and `SOCIALSYNC_WEB_URL` for social OAuth
+     `THREADS_APP_ID`, `THREADS_APP_SECRET`, `THREADS_REDIRECT_URI`, and
+     `META_TOKEN_ENCRYPTION_KEY` for social OAuth
+   - `SOCIALSYNC_WEB_URL` — the public frontend origin, required only when
+     connecting social accounts from the web app; mobile-only deployments do
+     not need it
 4. Set `META_REDIRECT_URI` to
    `https://socialsync-backend-lza0.onrender.com/api/oauth/meta/callback` and
    `THREADS_REDIRECT_URI` to

@@ -192,7 +192,6 @@ function getMetaConfig(): MetaOAuthConfig {
     );
   }
 
-  getFrontendUrl();
   return {
     appId: requiredEnvironmentValue("META_APP_ID", "Facebook/Instagram OAuth"),
     appSecret: requiredEnvironmentValue(
@@ -208,7 +207,6 @@ function getMetaConfig(): MetaOAuthConfig {
 }
 
 function getThreadsConfig(): ThreadsOAuthConfig {
-  getFrontendUrl();
   return {
     appId: requiredEnvironmentValue("THREADS_APP_ID", "Threads OAuth"),
     appSecret: requiredEnvironmentValue("THREADS_APP_SECRET", "Threads OAuth"),

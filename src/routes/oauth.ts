@@ -98,6 +98,7 @@ router.post(
   const state = randomBytes(32).toString("base64url");
 
   try {
+    if (client === "web") getFrontendUrl();
     assertTokenEncryptionConfigured();
     const authorizationUrl = createAuthorizationUrl(platform, state);
     await OAuthState.create({
