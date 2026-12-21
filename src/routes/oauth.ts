@@ -50,6 +50,10 @@ function queryString(value: unknown) {
   return typeof value === "string" ? value : undefined;
 }
 
+function callbackClientFromState(state: string): OAuthClient {
+  return state.startsWith("m.") ? "mobile" : "web";
+}
+
 function redirectToFrontend(
   response: Response,
   status: "connected" | "cancelled" | "failed" | "select",
@@ -95,7 +99,8 @@ router.post(
   }
 
   const { platform, client } = parsedRequest.data;
-  const state = randomBytes(32).toString("base64url");
+  const randomState = randomBytes(32).toString("base64url");
+  const state = client === "mobile" ? `m.${randomState}` : randomState;
 
   try {
     if (client === "web") getFrontendUrl();
@@ -240,8 +245,24 @@ async function finishCallback(
   callbackPlatform: "meta" | "threads",
 ) {
   const state = queryString(request.query.state);
-  if (!state || state.length > 200) {
-    redirectToFrontend(response, "failed");
+  if (!state) {
+    response
+      .status(400)
+      .type("text/plain")
+      .send("OAuth state is missing. Start the connection again in SocialSync.");
+    return;
+  }
+
+  const fallbackClient = callbackClientFromState(state);
+  if (state.length > 200) {
+    redirectToFrontend(
+      response,
+      "failed",
+      undefined,
+      undefined,
+      undefined,
+      fallbackClient,
+    );
     return;
   }
 
@@ -256,12 +277,26 @@ async function finishCallback(
       "OAuth state validation failed:",
       error instanceof Error ? error.name : "Unknown error",
     );
-    redirectToFrontend(response, "failed");
+    redirectToFrontend(
+      response,
+      "failed",
+      undefined,
+      undefined,
+      undefined,
+      fallbackClient,
+    );
     return;
   }
 
   if (!oauthState) {
-    redirectToFrontend(response, "failed");
+    redirectToFrontend(
+      response,
+      "failed",
+      undefined,
+      undefined,
+      undefined,
+      fallbackClient,
+    );
     return;
   }
 
